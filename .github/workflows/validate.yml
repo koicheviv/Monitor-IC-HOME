@@ -10,7 +10,7 @@ jobs:
       - uses: astral-sh/setup-uv@v5
       - run: |
           uv venv --python 3.14
-          uv pip install pytest-homeassistant-custom-component
+          uv pip install pytest-homeassistant-custom-component PyTurboJPEG numpy av
           # Exactly the library versions that Home Assistant ships with.
           C=$(.venv/bin/python -c "import homeassistant,os;print(os.path.dirname(homeassistant.__file__))")/package_constraints.txt
           .venv/bin/python - "$C" > own.txt <<'P'
@@ -27,11 +27,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Simulated printers
+        run: |
+          sudo apt-get install -y mosquitto mosquitto-clients python3-aiohttp >/dev/null
+          sudo systemctl stop mosquitto
+          mkdir -p /tmp/cam && cd /tmp/cam
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout server.key -out server.crt -days 30 -subj /CN=TESTSERIAL 2>/dev/null
+          openssl x509 -in server.crt -noout -fingerprint -sha256 | sed 's/.*=//; s/://g' > pin
+          sudo cp server.* /etc/mosquitto/certs/ && sudo chown mosquitto /etc/mosquitto/certs/server.*
+          sudo mosquitto_passwd -b -c /etc/mosquitto/pass bblp Test1234 && sudo chown mosquitto /etc/mosquitto/pass
+          printf 'listener 8883 127.0.0.3\ncertfile /etc/mosquitto/certs/server.crt\nkeyfile /etc/mosquitto/certs/server.key\npassword_file /etc/mosquitto/pass\n' | sudo tee /etc/mosquitto/mosquitto.conf
+          sudo sh -c 'nohup mosquitto -c /etc/mosquitto/mosquitto.conf -v > /tmp/cam/m.log 2>&1 &'
+          cat > report.json <<'J'
+          {"print":{"gcode_state":"RUNNING","mc_percent":42,"mc_remaining_time":30,"subtask_name":"benchy","layer_num":3,"total_layer_num":9,"nozzle_temper":219.5,"bed_temper":55,"lights_report":[{"node":"chamber_light","mode":"on"}],"ams":{"ams":[{"id":"0","tray":[{"id":"0","tray_type":"PLA","tray_sub_brands":"PLA Matte","tray_color":"112233FF"},{"id":"1"}]}]},"vt_tray":{"tray_type":"PETG","tray_color":"FFFFFFFF"}}}
+          J
+          nohup sh -c 'while true; do mosquitto_pub -h 127.0.0.3 -p 8883 -u bblp -P Test1234 --cafile server.crt --insecure -t device/TESTSERIAL/report -f report.json; sleep 1; done' > pub.log 2>&1 &
+          cd "$GITHUB_WORKSPACE"
+          sudo sh -c 'nohup /usr/bin/python3 tests/fake_printers.py /tmp/cam > /tmp/cam/fake.log 2>&1 &'
+          sleep 3; cat /tmp/cam/fake.log; curl -sf "http://127.0.0.2:7125/printer/objects/query?print_stats" | head -c 100
       - run: |
           mkdir config && cp -r custom_components config/
           docker run -d --name ha --network host -v "$PWD/config:/config" ghcr.io/home-assistant/home-assistant:stable
-          python3 tests/live.py || { docker logs ha 2>&1 | tail -60; exit 1; }
-          docker logs ha 2>&1 | grep -iE "spool|error" || true
+          python3 tests/live.py || { docker logs ha 2>&1 | tail -60; tail -20 /tmp/cam/m.log /tmp/cam/fake.log; exit 1; }
+          docker logs ha 2>&1 | grep -iE "monitor|error|blocking" || true
   hassfest:
     runs-on: ubuntu-latest
     steps:

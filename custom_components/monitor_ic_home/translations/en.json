@@ -1,0 +1,140 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Which printer?",
+        "menu_options": {
+          "snapmaker_u1": "Snapmaker U1",
+          "bambu": "Bambu Lab"
+        }
+      },
+      "snapmaker_u1": {
+        "title": "Snapmaker U1",
+        "description": "Enter the address of the printer in your home network.",
+        "data": {
+          "name": "Name",
+          "host": "IP address"
+        }
+      },
+      "phone": {
+        "title": "Spools from the phone",
+        "description": "In Spools on the phone open **menu > Home Assistant > Scan code** and scan this code. Without a camera use **Paste link**:\n\n`{link}`\n\nKeep the link private.\n\nYou can also do this later with **Configure**."
+      },
+      "bambu": {
+        "title": "Bambu Lab",
+        "description": "The values are on the printer screen, in the network settings. The Access Code stays in this Home Assistant.",
+        "data": {
+          "name": "Name",
+          "model": "Model",
+          "host": "IP address",
+          "serial": "Serial number",
+          "access_code": "Access Code"
+        }
+      },
+      "certificate": {
+        "title": "Is this your printer?",
+        "description": "{host} shows this certificate:\n\n`{fingerprint}`\n\nContinue only if {host} is the address on your printer screen. The Access Code is sent after that."
+      }
+    },
+    "error": {
+      "cannot_connect": "The printer did not answer. Check that it is on and that the address is right.",
+      "not_this_printer": "This is not a Snapmaker U1.",
+      "wrong_host": "This is not an IP address.",
+      "wrong_code_format": "The Access Code has 8 letters and numbers.",
+      "wrong_serial": "Check the serial number.",
+      "wrong_access_code": "The printer refused the Access Code. Enter it again."
+    },
+    "abort": {
+      "already_configured": "This printer is already added.",
+      "reauth_successful": "The changes are saved.",
+      "reconfigure_successful": "The changes are saved."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Spools from the phone",
+        "description": "In Spools on the phone open **menu > Home Assistant > Scan code** and scan this code. Without a camera use **Paste link**:\n\n`{link}`\n\nKeep the link private."
+      }
+    },
+    "abort": {
+      "no_local_address": "Home Assistant has no local address. Set it in Settings > System > Network."
+    }
+  },
+  "selector": {
+    "model": {
+      "options": {
+        "p1": "P1S / P1P",
+        "a1": "A1 / A1 mini",
+        "other": "Other model (without camera)"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "idle": "Idle",
+          "preparing": "Preparing",
+          "printing": "Printing",
+          "paused": "Paused",
+          "finished": "Finished",
+          "cancelled": "Cancelled",
+          "failed": "Error"
+        }
+      },
+      "progress": {
+        "name": "Progress"
+      },
+      "remaining": {
+        "name": "Remaining time"
+      },
+      "job": {
+        "name": "Job"
+      },
+      "layer": {
+        "name": "Layer"
+      },
+      "total_layers": {
+        "name": "Total layers"
+      },
+      "bed": {
+        "name": "Bed"
+      },
+      "message": {
+        "name": "Message"
+      },
+      "nozzle": {
+        "name": "Nozzle"
+      },
+      "nozzle_number": {
+        "name": "Nozzle {number}"
+      },
+      "toolhead": {
+        "name": "Toolhead {number}"
+      },
+      "slot": {
+        "name": "AMS slot {number}"
+      },
+      "external_spool": {
+        "name": "External spool"
+      }
+    },
+    "light": {
+      "chamber_light": {
+        "name": "Chamber light"
+      }
+    },
+    "camera": {
+      "camera": {
+        "name": "Camera"
+      }
+    },
+    "image": {
+      "job_picture": {
+        "name": "Job picture"
+      }
+    }
+  }
+}

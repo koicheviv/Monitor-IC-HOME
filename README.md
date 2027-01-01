@@ -1,17 +1,38 @@
-# Spool Loader for Home Assistant
+# Monitor-IC-HOME for Home Assistant
 
-Shows which filament spool is on each toolhead of a Snapmaker U1.
+Shows 3D printers in your home network:
 
-The spool is read by the **Spool Loader NFC** phone app. Home Assistant only receives the finished result: toolhead, brand, material, variant and color. This integration does not read tags and contains no tag keys.
+| | Snapmaker U1 | Bambu Lab P1S / P1P, A1 | Other Bambu Lab |
+|---|---|---|---|
+| Status, progress, remaining time, job, layers | yes | yes | yes |
+| Nozzle and bed temperature | yes | yes | yes |
+| Camera | yes | yes | no |
+| Chamber light | yes | yes | yes |
+| Spools | 4 toolheads | AMS and external | AMS and external |
+| Preview of the printed file | yes | no | no |
+
+Everything stays in the home network; no cloud account is used.
 
 ## Install
 
-1. In Home Assistant open **Settings > Marketplace > Add from link** (in HACS: **Custom repositories**, type Integration).
-2. Enter `koicheviv/spool-loader-homeassistant` and install it.
-3. Restart Home Assistant.
-4. Open **Settings > Devices & services > Add integration > Spool Loader**.
-5. Scan the shown code with the phone that has Spool Loader.
+Home Assistant 2026.11 or newer:
 
-The phone and Home Assistant must be in the same home network. To connect another phone, open the integration and select **Configure**.
+1. Open **Settings > Marketplace > Add from link**, enter `koicheviv/Monitor-IC-HOME` and install it.
+2. Restart Home Assistant.
+3. Open **Settings > Devices & services > Add integration > Monitor-IC-HOME**.
 
-This is a personal, non-commercial community project. It is not affiliated with Snapmaker.
+In older versions with HACS use **Custom repositories**, type Integration.
+
+### Bambu Lab
+
+The IP address, the serial number and the Access Code are on the printer screen. During the setup you confirm the certificate of the printer; the Access Code is only sent to a printer with this certificate. The camera connects only while you are watching.
+
+### Snapmaker U1 spools
+
+The U1 itself knows a general name such as Generic PLA. The Android app **Monitor-IC-HOME** reads the spool tag and can send the real brand, material, variant and color: on the phone open **Spools > menu > Home Assistant > Scan code**. To see the code again, select **Configure** on the printer.
+
+Home Assistant only receives this result. This integration does not read tags and contains no tag keys.
+
+---
+
+A personal, non-commercial community project. Not affiliated with Snapmaker or Bambu Lab.

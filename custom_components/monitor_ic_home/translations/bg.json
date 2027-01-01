@@ -1,0 +1,140 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Кой принтер?",
+        "menu_options": {
+          "snapmaker_u1": "Snapmaker U1",
+          "bambu": "Bambu Lab"
+        }
+      },
+      "snapmaker_u1": {
+        "title": "Snapmaker U1",
+        "description": "Въведи адреса на принтера в домашната мрежа.",
+        "data": {
+          "name": "Име",
+          "host": "IP адрес"
+        }
+      },
+      "phone": {
+        "title": "Ролки от телефона",
+        "description": "В Spools на телефона отвори **менюто > Home Assistant > Scan code** и сканирай този код. Без камера използвай **Paste link** с този адрес:\n\n`{link}`\n\nНе споделяй адреса.\n\nМожеш да го направиш и по-късно от **Конфигуриране**."
+      },
+      "bambu": {
+        "title": "Bambu Lab",
+        "description": "Данните са на екрана на принтера, в настройките за мрежа. Access Code остава само в този Home Assistant.",
+        "data": {
+          "name": "Име",
+          "model": "Модел",
+          "host": "IP адрес",
+          "serial": "Сериен номер",
+          "access_code": "Access Code"
+        }
+      },
+      "certificate": {
+        "title": "Това твоят принтер ли е?",
+        "description": "{host} показва този сертификат:\n\n`{fingerprint}`\n\nПродължи само ако {host} е адресът на екрана на принтера. Едва тогава се изпраща Access Code."
+      }
+    },
+    "error": {
+      "cannot_connect": "Принтерът не отговори. Провери дали е включен и дали адресът е верен.",
+      "not_this_printer": "Това не е Snapmaker U1.",
+      "wrong_host": "Това не е IP адрес.",
+      "wrong_code_format": "Access Code е от 8 букви и цифри.",
+      "wrong_serial": "Провери серийния номер.",
+      "wrong_access_code": "Принтерът отказа Access Code. Въведи го пак."
+    },
+    "abort": {
+      "already_configured": "Този принтер вече е добавен.",
+      "reauth_successful": "Промените са запазени.",
+      "reconfigure_successful": "Промените са запазени."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Ролки от телефона",
+        "description": "В Spools на телефона отвори **менюто > Home Assistant > Scan code** и сканирай този код. Без камера използвай **Paste link** с този адрес:\n\n`{link}`\n\nНе споделяй адреса."
+      }
+    },
+    "abort": {
+      "no_local_address": "Home Assistant няма локален адрес. Задай го в Настройки > Система > Мрежа."
+    }
+  },
+  "selector": {
+    "model": {
+      "options": {
+        "p1": "P1S / P1P",
+        "a1": "A1 / A1 mini",
+        "other": "Друг модел (без камера)"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Състояние",
+        "state": {
+          "idle": "Готов",
+          "preparing": "Подготовка",
+          "printing": "Печата",
+          "paused": "На пауза",
+          "finished": "Завършен",
+          "cancelled": "Отказан",
+          "failed": "Грешка"
+        }
+      },
+      "progress": {
+        "name": "Прогрес"
+      },
+      "remaining": {
+        "name": "Оставащо време"
+      },
+      "job": {
+        "name": "Файл"
+      },
+      "layer": {
+        "name": "Слой"
+      },
+      "total_layers": {
+        "name": "Общо слоеве"
+      },
+      "bed": {
+        "name": "Маса"
+      },
+      "message": {
+        "name": "Съобщение"
+      },
+      "nozzle": {
+        "name": "Дюза"
+      },
+      "nozzle_number": {
+        "name": "Дюза {number}"
+      },
+      "toolhead": {
+        "name": "Глава {number}"
+      },
+      "slot": {
+        "name": "AMS слот {number}"
+      },
+      "external_spool": {
+        "name": "Външна ролка"
+      }
+    },
+    "light": {
+      "chamber_light": {
+        "name": "Светлина в камерата"
+      }
+    },
+    "camera": {
+      "camera": {
+        "name": "Камера"
+      }
+    },
+    "image": {
+      "job_picture": {
+        "name": "Снимка на модела"
+      }
+    }
+  }
+}
