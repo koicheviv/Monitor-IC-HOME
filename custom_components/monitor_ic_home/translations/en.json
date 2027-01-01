@@ -175,6 +175,9 @@
     "switch": {
       "connection": {
         "name": "Connection to the printer"
+      },
+      "stay_connected": {
+        "name": "Stay connected"
       }
     }
   },

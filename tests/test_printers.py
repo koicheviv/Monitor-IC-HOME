@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 import pytest
 from homeassistant.exceptions import HomeAssistantError
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.monitor_ic_home.bambu import Report
 from custom_components.monitor_ic_home.filament import check, command, read_table, table_name
@@ -120,6 +120,52 @@ def test_cancelled_bambu_print_is_not_an_error():
     assert after(print_error=0) == ("failed", None)
     after(gcode_state="PREPARE")
     assert after(gcode_state="FAILED") == ("stopped", None)
+
+
+async def test_bambu_is_freed_after_the_last_page(hass, hass_ws_client, freezer):
+    entry = MockConfigEntry(domain=DOMAIN, title="P1S", data={
+        "kind": "bambu", "host": "192.0.2.1", "serial": "TEST", "access_code": "Test1234",
+        "fingerprint": "00", "model": "p1"})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    printer = entry.runtime_data.coordinator
+    assert not printer.wanted
+
+    async def later(seconds):
+        freezer.tick(seconds)
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+
+    with patch.object(printer, "_async_connect"):
+        await hass.services.async_call("switch", "turn_on", {"entity_id": "switch.p1s_connection_to_the_printer"}, blocking=True)
+        viewers = hass.data["monitor_ic_home_viewers"]
+        page = await hass_ws_client()
+        await page.send_json({"id": 5, "type": "monitor_ic_home/watch"})
+        assert (await page.receive_json())["success"]
+        assert viewers._open == 1
+        phone = viewers.async_enter()
+        await page.close()
+        await hass.async_block_till_done()
+        assert viewers._open == 1
+        await later(200)
+        assert printer.wanted  # the phone is still there
+        phone()
+        phone()  # a second goodbye does not count
+        await later(100)
+        assert printer.wanted
+        phone = viewers.async_enter()  # back in time
+        await later(200)
+        assert printer.wanted
+        await hass.services.async_call("switch", "turn_on", {"entity_id": "switch.p1s_stay_connected"}, blocking=True)
+        phone()
+        await later(125)
+        assert printer.wanted  # wished by the person
+        await hass.services.async_call("switch", "turn_off", {"entity_id": "switch.p1s_stay_connected"}, blocking=True)
+        viewers.async_enter()()
+        await later(125)
+        assert not printer.wanted
+    assert hass.states.get("switch.p1s_connection_to_the_printer").state == "off"
 
 
 SPOOL = {"action": "assigned", "toolhead": 1, "brand": "Polymaker", "material": "PLA+",

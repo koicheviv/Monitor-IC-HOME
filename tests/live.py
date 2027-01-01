@@ -100,6 +100,12 @@ time.sleep(3)
 print({n: s["state"] for n, s in states("light.").items()})
 assert states("light.u1")["light.u1_chamber_light"]["state"] == "on"
 subprocess.run(["python3", "tests/page.py", json.dumps(TOKENS)], check=True)
+assert states("switch.p1s_conn")[SWITCH["entity_id"]]["state"] == "on"
+time.sleep(128)
+print("2 minutes after the page:", states("switch.p1s_conn")[SWITCH["entity_id"]]["state"], states("sensor.p1s_status")["sensor.p1s_status"]["state"])
+assert states("switch.p1s_conn")[SWITCH["entity_id"]]["state"] == "off"
+call("/api/services/switch/turn_on", SWITCH)
+time.sleep(4)
 # A spool is chosen in Home Assistant.
 print({n: (s["state"], s["attributes"]["options"]) for n, s in states("select.u1").items()})
 

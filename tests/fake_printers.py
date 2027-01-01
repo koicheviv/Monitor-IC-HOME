@@ -1,6 +1,7 @@
 """A Snapmaker U1 (ports 80 and 7125) and the camera of a Bambu P1S (port 6000) for the live test."""
 import asyncio
 import json
+import pathlib
 import shlex
 import ssl
 import struct
@@ -9,7 +10,8 @@ import sys
 from aiohttp import web
 
 sys.path.insert(0, "tests")
-JPEG = open("tests/test.jpg", "rb").read()
+PICTURE = pathlib.Path(__file__).parent / "test.jpg"
+JPEG = PICTURE.read_bytes()
 light = [0.0]
 printing = [True]
 heads = {"filament_type": ["PLA"] * 4, "filament_vendor": ["Generic"] * 4, "filament_sub_type": ["NONE"] * 4,
@@ -75,7 +77,7 @@ async def meta(_request):
 
 
 async def thumb(_request):
-    return web.FileResponse("tests/test.jpg")
+    return web.FileResponse(PICTURE)
 
 
 async def camera(reader, writer):

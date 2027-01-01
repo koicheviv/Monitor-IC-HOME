@@ -10,6 +10,7 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.core import HomeAssistant
 
 from .const import DOMAIN
+from .viewers import async_setup_viewers
 
 URL_PATH = "monitor-ic-home"
 FILE = Path(__file__).parent / "frontend" / "monitor-ic-home.js"
@@ -20,6 +21,7 @@ async def async_add_page(hass: HomeAssistant) -> None:
     """Show the page; the script is the same for all printers."""
     if LOADED not in hass.data:
         hass.data[LOADED] = ""
+        async_setup_viewers(hass)
         address = f"/{DOMAIN}/monitor-ic-home.js"
         await hass.http.async_register_static_paths([StaticPathConfig(address, str(FILE), False)])
         content = await hass.async_add_executor_job(FILE.read_bytes)

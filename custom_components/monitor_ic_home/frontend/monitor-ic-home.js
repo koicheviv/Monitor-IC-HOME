@@ -12,7 +12,7 @@ const TEXTS = {
     left: "left", ready: "ready at", layer: "Layer", bed: "Bed", nozzle: "Nozzle", empty: "Empty",
     light: "Light", camera: "Show camera", stop: "Stop camera", waiting: "Waiting for the camera…",
     nocam: "No picture from the camera", spools: "Spools", set: "Set spool", external: "External", slot: "Slot",
-    connect: "Connect", disconnect: "Disconnect", limit: "The P1S accepts only about 3 connections at the same time. Bambu Studio, Bambu Handy, Home Assistant and every phone with HOME count.",
+    connect: "Connect", disconnect: "Disconnect", stay: "Stay connected", leave: "Home Assistant disconnects 2 minutes after the last person leaves this page. ", limit: "The P1S accepts only about 3 connections at the same time. Bambu Studio, Bambu Handy, Home Assistant and every phone with HOME count.",
     none: "No printers yet", add: "Connect a Snapmaker U1 or a Bambu Lab printer.", addPrinter: "Add printer",
     toolhead: "Toolhead", filament: "Filament", color: "Color", other: "Other", search: "Search filament",
     send: "Send to U1", sending: "Waiting for U1…", sent: "U1 confirmed: ", choose: "Choose a filament and a color.",
@@ -24,7 +24,7 @@ const TEXTS = {
     left: "остават", ready: "готов в", layer: "Слой", bed: "Маса", nozzle: "Дюза", empty: "Празно",
     light: "Светлина", camera: "Покажи камерата", stop: "Спри камерата", waiting: "Изчакване на камерата…",
     nocam: "Няма картина от камерата", spools: "Ролки", set: "Задай ролка", external: "Външна", slot: "Слот",
-    connect: "Свържи", disconnect: "Прекъсни", limit: "P1S приема само около 3 връзки едновременно. Броят се Bambu Studio, Bambu Handy, Home Assistant и всеки телефон с HOME.",
+    connect: "Свържи", disconnect: "Прекъсни", stay: "Остани свързан", leave: "Home Assistant прекъсва връзката 2 минути след като последният излезе от страницата. ", limit: "P1S приема само около 3 връзки едновременно. Броят се Bambu Studio, Bambu Handy, Home Assistant и всеки телефон с HOME.",
     none: "Още няма принтери", add: "Свържи Snapmaker U1 или принтер на Bambu Lab.", addPrinter: "Добави принтер",
     toolhead: "Глава", filament: "Филамент", color: "Цвят", other: "Друг", search: "Търси филамент",
     send: "Изпрати към U1", sending: "Изчакване на U1…", sent: "U1 потвърди: ", choose: "Избери филамент и цвят.",
@@ -32,6 +32,7 @@ const TEXTS = {
   },
 };
 const ICONS = {
+  pin: "M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2z",
   plus: "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z",
   menu: "M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z",
   light: "M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2zM9 21h6v-2H9z",
@@ -211,20 +212,21 @@ class PrinterCard {
     this.spools = el("div", { className: "spools" });
     this.light = el("button", { className: "toggle", onclick: () => this.toggle(this.printer.chamber_light, "light") });
     this.link = el("button", { className: "toggle", onclick: () => this.toggle(this.printer.connection, "switch") });
+    this.stay = el("button", { className: "toggle", onclick: () => this.toggle(this.printer.stay_connected, "stay") });
     this.note = el("p", { className: "note" });
     this.root = el("article", {},
       this.view,
       el("div", { className: "body" },
         el("div", { className: "top" }, el("div", {}, this.title, this.state), this.ring),
         this.jobBox, this.alert, this.temps, this.spoolLine, this.spools,
-        el("div", { className: "actions" }, this.light, this.link), this.note));
+        el("div", { className: "actions" }, this.light, this.link, this.stay), this.note));
     this.printer = printer;
   }
 
   toggle(entityId, domain) {
     const on = this.page.hass.states[entityId]?.state === "on";
     if (domain === "switch" && on) this.watch(false);
-    this.page.hass.callService(domain, on ? "turn_off" : "turn_on", {}, { entity_id: entityId });
+    this.page.hass.callService(domain === "stay" ? "switch" : domain, on ? "turn_off" : "turn_on", {}, { entity_id: entityId });
   }
 
   watch(on) {
@@ -325,7 +327,11 @@ class PrinterCard {
     this.link.setAttribute("aria-pressed", wanted);
     this.link.replaceChildren(icon("link"), wanted ? t.disconnect : t.connect);
     this.note.hidden = !printer.connection;
-    this.note.textContent = t.limit;
+    const stays = at(printer.stay_connected)?.state === "on";
+    this.stay.hidden = !printer.stay_connected || !wanted;
+    this.stay.setAttribute("aria-pressed", stays);
+    this.stay.replaceChildren(icon("pin"), t.stay);
+    this.note.textContent = (wanted && printer.stay_connected && !stays ? t.leave : "") + t.limit;
 
     if (this.watching && !online) { this.watch(false); return; }
     const picture = at(printer.job_picture)?.attributes.entity_picture;
@@ -371,9 +377,30 @@ class MonitorIcHome extends HTMLElement {
     this.dialog = el("dialog", { onclose: () => { this.choice = null; } });
     this.dialog.addEventListener("click", (event) => { if (event.target === this.dialog) this.dialog.close(); });
     this.shadowRoot.append(el("style", {}, STYLE), this.main, this.dialog);
+    this.onVisibility = () => this.presence();
+  }
+
+  connectedCallback() {
+    document.addEventListener("visibilitychange", this.onVisibility);
+    this.presence();
+  }
+
+  /** Tells Home Assistant that somebody is looking; it frees the Bambu printers afterwards. */
+  presence() {
+    const here = this.isConnected && !document.hidden && Boolean(this._hass?.connection?.subscribeMessage);
+    if (here && !this.leave) {
+      const entered = this._hass.connection.subscribeMessage(() => {}, { type: `${DOMAIN}/watch` });
+      entered.catch(() => { this.leave = null; });
+      this.leave = () => entered.then((end) => end()).catch(() => {});
+    } else if (!here && this.leave) {
+      this.leave();
+      this.leave = null;
+    }
   }
 
   disconnectedCallback() {
+    document.removeEventListener("visibilitychange", this.onVisibility);
+    this.presence();
     for (const card of this.cards.values()) card.watch(false);
     if (this.dialog.open) this.dialog.close();
   }
@@ -404,6 +431,7 @@ class MonitorIcHome extends HTMLElement {
   set hass(hass) {
     const before = this._hass;
     this._hass = hass;
+    if (!before) this.presence();
     const ours = (source) => Object.values(source?.entities || {}).filter((e) => e.platform === DOMAIN);
     if (before && before.entities === hass.entities && before.devices === hass.devices && before.language === hass.language
       && ours(hass).every((e) => before.states[e.entity_id] === hass.states[e.entity_id])) return;

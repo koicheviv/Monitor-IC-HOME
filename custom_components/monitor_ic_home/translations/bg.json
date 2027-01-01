@@ -175,6 +175,9 @@
     "switch": {
       "connection": {
         "name": "Връзка с принтера"
+      },
+      "stay_connected": {
+        "name": "Остани свързан"
       }
     }
   },

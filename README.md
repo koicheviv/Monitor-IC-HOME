@@ -45,7 +45,7 @@ device: Snapmaker U1   # optional, only this printer
 
 The IP address, the serial number and the Access Code are on the printer screen. During the setup you confirm the certificate of the printer; the Access Code is only sent to a printer with this certificate. The camera connects only while you are watching.
 
-**The P1S accepts only about 3 connections at the same time.** Bambu Studio, Bambu Handy, Home Assistant and every phone with Monitor-IC-HOME count. Bambu Lab does not publish the exact number. Therefore Home Assistant never connects to a Bambu printer by itself: after every start it is disconnected until you press **Connect** on the page or switch on **Connection to the printer**. **Disconnect** frees the printer again. To connect automatically, use an automation that switches it on.
+**The P1S accepts only about 3 connections at the same time.** Bambu Studio, Bambu Handy, Home Assistant and every phone with Monitor-IC-HOME count. Bambu Lab does not publish the exact number. Therefore Home Assistant never connects to a Bambu printer by itself: after every start it is disconnected until you press **Connect** on the page or switch on **Connection to the printer**. **Disconnect** frees the printer again, and so does leaving the page: 2 minutes after the last person has left it on all computers and phones. Switch on **Stay connected** to keep the connection, for example for notifications. To connect automatically, use an automation that switches it on.
 
 ### Snapmaker U1 spools
 

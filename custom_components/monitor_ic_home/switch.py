@@ -31,7 +31,7 @@ async def async_setup_entry(
 ) -> None:
     """Add the switch; the U1 has no such limit."""
     if entry.data[CONF_KIND] == KIND_BAMBU:
-        async_add_entities([ConnectionSwitch(entry, "connection")])
+        async_add_entities([ConnectionSwitch(entry, "connection"), StaySwitch(entry, "stay_connected")])
 
 
 class ConnectionSwitch(PrinterEntity, SwitchEntity):
@@ -62,3 +62,28 @@ class ConnectionSwitch(PrinterEntity, SwitchEntity):
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Free the printer, its camera included."""
         await self.coordinator.async_set_wanted(False)
+
+
+class StaySwitch(PrinterEntity, SwitchEntity):
+    """On to keep the connection when nobody has the page open, for example for automations."""
+
+    _attr_icon = "mdi:pin"
+    _attr_entity_category = EntityCategory.CONFIG
+
+    @property
+    def available(self) -> bool:
+        """Also usable while the printer is not connected."""
+        return True
+
+    @property
+    def is_on(self) -> bool:
+        """The saved choice."""
+        return self.coordinator.stay
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Keep the connection."""
+        self.coordinator.set_stay(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Free the printer two minutes after the page is left."""
+        self.coordinator.set_stay(False)

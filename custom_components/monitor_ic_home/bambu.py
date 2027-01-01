@@ -30,6 +30,7 @@ from .const import (
     CONF_FINGERPRINT,
     CONF_MODEL,
     CONF_SERIAL,
+    CONF_STAY,
     DOMAIN,
 )
 from .filament import refuse
@@ -262,6 +263,19 @@ class BambuCoordinator(DataUpdateCoordinator[PrinterData]):
     async def async_start(self) -> None:
         """Stay disconnected after every start, so that the printer is free for other apps."""
         self.last_update_success = False
+
+    @property
+    def stay(self) -> bool:
+        """Whether the connection is kept when nobody has the page open."""
+        return bool(self.config_entry and self.config_entry.options.get(CONF_STAY))
+
+    def set_stay(self, on: bool) -> None:
+        """Remember the choice, also over a restart."""
+        if self.config_entry:
+            self.hass.config_entries.async_update_entry(
+                self.config_entry, options={**self.config_entry.options, CONF_STAY: on}
+            )
+        self.async_update_listeners()
 
     async def async_set_wanted(self, on: bool) -> None:
         """Take the connection, or free it for another app."""
