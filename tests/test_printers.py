@@ -92,7 +92,8 @@ async def test_phone_spools(hass, hass_client_no_auth):
         assert (await client.post("/api/webhook/abc123", data=b"{")).status == 400
         assert (await client.post("/api/webhook/abc123", data=b"x" * 5000)).status == 413
         assert head(1).state == "Generic PLA"
-        assert (await client.post("/api/webhook/abc123", json={"action": "test"})).status == 200
+        assert await (await client.post("/api/webhook/abc123", json={"action": "test"})).text() == DOMAIN
+        assert await (await client.post("/api/webhook/other", json={"action": "test"})).text() != DOMAIN
         assert (await client.post("/api/webhook/abc123", json=SPOOL)).status == 200
         assert (head(1).state, head(1).attributes["source"]) == ("Polymaker PLA+ Matte", "phone")
 

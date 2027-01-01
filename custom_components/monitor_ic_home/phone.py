@@ -113,7 +113,8 @@ class PhoneSpools:
                 }
             await self._store.async_save(self._saved)
             self._coordinator.async_update_listeners()
-        return Response(status=200)
+        # Home Assistant also answers 200 for unknown links; this text tells the phone that it is right.
+        return Response(text=DOMAIN)
 
 
 async def async_forget(hass: HomeAssistant, entry: ConfigEntry) -> None:
