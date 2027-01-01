@@ -170,6 +170,11 @@
       "send_spool": {
         "name": "Set spool: send to U1"
       }
+    },
+    "switch": {
+      "connection": {
+        "name": "Connection to the printer"
+      }
     }
   },
   "exceptions": {

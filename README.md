@@ -27,6 +27,8 @@ In older versions with HACS use **Custom repositories**, type Integration.
 
 The IP address, the serial number and the Access Code are on the printer screen. During the setup you confirm the certificate of the printer; the Access Code is only sent to a printer with this certificate. The camera connects only while you are watching.
 
+The P1 series accepts only a few connections at the same time. If another app cannot connect, switch off **Connection to the printer**; Home Assistant then frees the printer until you switch it on again.
+
 ### Snapmaker U1 spools
 
 The U1 itself knows a general name such as Generic PLA. The Android app **Monitor-IC-HOME** reads the spool tag and can send the real brand, material, variant and color: on the phone open **Spools > menu > Home Assistant > Scan code**. To see the code again, select **Configure** on the printer.

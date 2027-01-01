@@ -130,12 +130,29 @@ subprocess.run(["sudo", "pkill", "-x", "mosquitto"], check=True)
 time.sleep(4)
 assert states("sensor.p1s_status")["sensor.p1s_status"]["state"] == "unavailable"
 subprocess.run(["sudo", "sh", "-c", "nohup mosquitto -c /etc/mosquitto/mosquitto.conf -v >> /tmp/cam/m.log 2>&1 &"], check=True)
-for _ in range(40):
+for _ in range(75):
     time.sleep(2)
     if states("sensor.p1s_status")["sensor.p1s_status"]["state"] == "printing":
         break
 else:
     raise SystemExit("P1S did not come back")
+# The printer is freed for the phone and taken back.
+SWITCH = {"entity_id": "switch.p1s_connection_to_the_printer"}
+call("/api/camera_proxy/camera.p1s_camera", raw=True)
+act("switch/turn_off", SWITCH)
+time.sleep(2)
+log = subprocess.run("sudo ss -tnp | grep -E '127.0.0.3:(8883|6000)' | grep -i python", shell=True, capture_output=True, text=True).stdout
+print("connections while off:", repr(log))
+assert states("sensor.p1s_status")["sensor.p1s_status"]["state"] == "unavailable"
+ours = [line for line in log.splitlines() if line.split()[4].startswith("127.0.0.3:")]
+assert not ours, ours
+p1s = next(e for e in call("/api/config/config_entries/entry") if e["title"] == "P1S")
+call(f"/api/config/config_entries/entry/{p1s['entry_id']}/reload", {})
+time.sleep(3)
+assert states("switch.p1s")[SWITCH["entity_id"]]["state"] == "off"
+act("switch/turn_on", SWITCH)
+time.sleep(4)
+assert states("sensor.p1s_status")["sensor.p1s_status"]["state"] == "printing"
 entries = [e for e in call("/api/config/config_entries/entry") if e["domain"] == "monitor_ic_home"]
 for entry in entries:
     print("reload", entry["title"], call(f"/api/config/config_entries/entry/{entry['entry_id']}/reload", {}))

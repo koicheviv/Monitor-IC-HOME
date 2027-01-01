@@ -1,0 +1,47 @@
+"""Frees the connection of a Bambu printer for another app."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from homeassistant.components.switch import SwitchEntity
+from homeassistant.const import EntityCategory
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+
+from . import PrinterConfigEntry
+from .const import CONF_KIND, KIND_BAMBU
+from .entity import PrinterEntity
+
+
+async def async_setup_entry(
+    hass: HomeAssistant, entry: PrinterConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
+) -> None:
+    """Add the switch; the U1 has no such limit."""
+    if entry.data[CONF_KIND] == KIND_BAMBU:
+        async_add_entities([ConnectionSwitch(entry, "connection")])
+
+
+class ConnectionSwitch(PrinterEntity, SwitchEntity):
+    """On while Home Assistant uses the printer."""
+
+    _attr_icon = "mdi:lan-connect"
+    _attr_entity_category = EntityCategory.CONFIG
+
+    @property
+    def available(self) -> bool:
+        """Also usable while the printer is not connected."""
+        return True
+
+    @property
+    def is_on(self) -> bool:
+        """Whether Home Assistant wants the connection."""
+        return self.coordinator.wanted
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Connect again."""
+        await self.coordinator.async_set_wanted(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Free the printer, its camera included."""
+        await self.coordinator.async_set_wanted(False)

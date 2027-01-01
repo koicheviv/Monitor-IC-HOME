@@ -24,7 +24,15 @@ from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .const import CAMERA_MODELS, CONF_ACCESS_CODE, CONF_FINGERPRINT, CONF_MODEL, CONF_SERIAL, DOMAIN
+from .const import (
+    CAMERA_MODELS,
+    CONF_ACCESS_CODE,
+    CONF_CONNECTED,
+    CONF_FINGERPRINT,
+    CONF_MODEL,
+    CONF_SERIAL,
+    DOMAIN,
+)
 from .filament import refuse
 from .model import PrinterData, Spool, clean, color, number
 
@@ -33,7 +41,9 @@ MQTT_PORT = 8883
 CAMERA_PORT = 6000
 USER = "bblp"
 MAX_PICTURE = 8 * 1024 * 1024
-CAMERA_IDLE_SECONDS = 30
+# The P1 series accepts only a few connections at the same time, so the phone must get its turn.
+CAMERA_IDLE_SECONDS = 12
+RECONNECT_SECONDS = (60, 180)
 REFUSED = (4, 5, 134, 135)
 PRINT_STATES = {
     "IDLE": "idle",
@@ -98,7 +108,7 @@ def _client(access_code: str, fingerprint: str) -> mqtt.Client:
     )
     client.username_pw_set(USER, access_code)
     client.tls_set_context(_context(fingerprint))
-    client.reconnect_delay_set(2, 60)
+    client.reconnect_delay_set(*RECONNECT_SECONDS)
     client.connect_timeout = 8
     return client
 
@@ -237,6 +247,33 @@ class BambuCoordinator(DataUpdateCoordinator[PrinterData]):
     async def async_start(self) -> None:
         """Connect; the reports then arrive by themselves."""
         self.last_update_success = False
+        if not self.wanted:
+            return
+        await self._async_connect()
+        # Entities for the slots need a first report; a switched off printer is added without them.
+        with contextlib.suppress(TimeoutError):
+            async with asyncio.timeout(10):
+                await self._ready.wait()
+
+    @property
+    def wanted(self) -> bool:
+        """False while Home Assistant leaves the printer to other apps."""
+        return self.config_entry is None or self.config_entry.options.get(CONF_CONNECTED, True)
+
+    async def async_set_wanted(self, on: bool) -> None:
+        """Take the connection, or free it for another app. Kept over a restart."""
+        if self.config_entry:
+            self.hass.config_entries.async_update_entry(
+                self.config_entry, options={**self.config_entry.options, CONF_CONNECTED: on}
+            )
+        if on and self._client is None:
+            await self._async_connect()
+        elif not on:
+            await self.async_stop()
+            self.last_update_success = False
+        self.async_update_listeners()
+
+    async def _async_connect(self) -> None:
         loop = self.hass.loop
 
         def connected(client: mqtt.Client, _data: Any, _flags: Any, reason: Any, _props: Any) -> None:
@@ -263,10 +300,6 @@ class BambuCoordinator(DataUpdateCoordinator[PrinterData]):
 
         self._client = await self.hass.async_add_executor_job(connect)
         self._client.loop_start()
-        # Entities for the slots need a first report; a switched off printer is added without them.
-        with contextlib.suppress(TimeoutError):
-            async with asyncio.timeout(10):
-                await self._ready.wait()
 
     async def async_stop(self) -> None:
         """Close both connections."""
@@ -286,7 +319,7 @@ class BambuCoordinator(DataUpdateCoordinator[PrinterData]):
 
     @callback
     def _async_report(self, payload: bytes) -> None:
-        if self._report.apply(payload):
+        if self._client is not None and self._report.apply(payload):
             self.async_set_updated_data(self._report.data())
             self._ready.set()
 
@@ -329,6 +362,8 @@ class BambuCoordinator(DataUpdateCoordinator[PrinterData]):
 
     async def async_camera_image(self) -> bytes | None:
         """The newest picture. The camera is only connected while somebody is watching."""
+        if not self.wanted:
+            return None
         self._viewed_at = self.hass.loop.time()
         if self._camera is None or self._camera.done():
             self._frame = None

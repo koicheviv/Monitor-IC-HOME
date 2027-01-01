@@ -170,6 +170,11 @@
       "send_spool": {
         "name": "Задай ролка: изпрати към U1"
       }
+    },
+    "switch": {
+      "connection": {
+        "name": "Връзка с принтера"
+      }
     }
   },
   "exceptions": {
