@@ -8,30 +8,31 @@ const COLORS = {
 const TEXTS = {
   en: {
     idle: "Idle", preparing: "Preparing", printing: "Printing", paused: "Paused", finished: "Finished",
-    cancelled: "Cancelled", failed: "Error", offline: "Not connected", off: "Connection switched off",
+    cancelled: "Cancelled", failed: "Error", offline: "Not connected", off: "Disconnected",
     left: "left", ready: "ready at", layer: "Layer", bed: "Bed", nozzle: "Nozzle", empty: "Empty",
     light: "Light", camera: "Show camera", stop: "Stop camera", waiting: "Waiting for the camera…",
     nocam: "No picture from the camera", spools: "Spools", set: "Set spool", external: "External", slot: "Slot",
-    connection: "Connection", limit: "The P1S accepts only about 3 connections at the same time. Bambu Studio, Bambu Handy, Home Assistant and every phone with HOME count.",
-    none: "No printers yet", add: "Add a printer in Settings > Devices & services > Monitor-IC-HOME.",
+    connect: "Connect", disconnect: "Disconnect", limit: "The P1S accepts only about 3 connections at the same time. Bambu Studio, Bambu Handy, Home Assistant and every phone with HOME count.",
+    none: "No printers yet", add: "Connect a Snapmaker U1 or a Bambu Lab printer.", addPrinter: "Add printer",
     toolhead: "Toolhead", filament: "Filament", color: "Color", other: "Other", search: "Search filament",
     send: "Send to U1", sending: "Waiting for U1…", sent: "U1 confirmed: ", choose: "Choose a filament and a color.",
     nolist: "U1 did not send its filament list yet.", close: "Close", nojob: "No active job", h: "h", m: "min",
   },
   bg: {
     idle: "Готов", preparing: "Подготовка", printing: "Печата", paused: "На пауза", finished: "Завършен",
-    cancelled: "Отказан", failed: "Грешка", offline: "Няма връзка", off: "Връзката е изключена",
+    cancelled: "Отказан", failed: "Грешка", offline: "Няма връзка", off: "Изключен от Home Assistant",
     left: "остават", ready: "готов в", layer: "Слой", bed: "Маса", nozzle: "Дюза", empty: "Празно",
     light: "Светлина", camera: "Покажи камерата", stop: "Спри камерата", waiting: "Изчакване на камерата…",
     nocam: "Няма картина от камерата", spools: "Ролки", set: "Задай ролка", external: "Външна", slot: "Слот",
-    connection: "Връзка", limit: "P1S приема само около 3 връзки едновременно. Броят се Bambu Studio, Bambu Handy, Home Assistant и всеки телефон с HOME.",
-    none: "Още няма принтери", add: "Добави принтер от Настройки > Устройства и услуги > Monitor-IC-HOME.",
+    connect: "Свържи", disconnect: "Прекъсни", limit: "P1S приема само около 3 връзки едновременно. Броят се Bambu Studio, Bambu Handy, Home Assistant и всеки телефон с HOME.",
+    none: "Още няма принтери", add: "Свържи Snapmaker U1 или принтер на Bambu Lab.", addPrinter: "Добави принтер",
     toolhead: "Глава", filament: "Филамент", color: "Цвят", other: "Друг", search: "Търси филамент",
     send: "Изпрати към U1", sending: "Изчакване на U1…", sent: "U1 потвърди: ", choose: "Избери филамент и цвят.",
     nolist: "U1 още не е изпратил списъка с филаменти.", close: "Затвори", nojob: "Няма активен печат", h: "ч", m: "мин",
   },
 };
 const ICONS = {
+  plus: "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z",
   menu: "M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z",
   light: "M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2zM9 21h6v-2H9z",
   camera: "M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11z",
@@ -52,11 +53,14 @@ svg.i { width:20px; height:20px; fill:currentColor; flex:none; display:block; }
 header { display:flex; align-items:center; gap:12px; height:56px; padding:0 16px; position:sticky; top:0; z-index:2;
   background:var(--app-header-background-color, var(--primary-background-color)); color:var(--app-header-text-color, inherit);
   border-bottom:1px solid var(--line); }
-header button { width:40px; height:40px; display:grid; place-items:center; margin-left:-8px; }
+header .menu { width:40px; height:40px; display:grid; place-items:center; margin-left:-8px; }
 header h1 { font-size:20px; font-weight:500; margin:0; }
 main { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap:16px; padding:16px;
   max-width:1180px; margin:0 auto; align-items:start; }
 :host(:not([page])) main { padding:0; }
+.add { white-space:nowrap; display:flex; align-items:center; gap:6px; height:40px; padding:0 16px 0 12px; border-radius:20px; font-size:14px; font-weight:600;
+  color:#04121f; background:linear-gradient(100deg, var(--accent-a), var(--accent-b)); }
+header .add { margin-left:auto; } .empty .add { margin:20px auto 0; }
 .empty { grid-column:1/-1; text-align:center; padding:64px 16px; color:var(--muted); }
 .empty b { display:block; color:var(--primary-text-color); font-size:20px; font-weight:500; margin-bottom:8px; }
 article { background:var(--panel); border-radius:20px; border:1px solid var(--line); overflow:hidden; }
@@ -108,7 +112,8 @@ dialog { border:0; padding:0; margin:auto; width:min(100vw, 480px); max-height:9
   background:var(--panel); overflow:hidden; }
 dialog[open] { display:flex; flex-direction:column; }
 dialog::backdrop { background:rgba(0,8,20,.6); }
-@media (max-width:520px) { dialog { margin:auto 0 0; max-width:100vw; border-radius:24px 24px 0 0; } main { padding:12px; gap:12px; } }
+@media (max-width:520px) { dialog { margin:auto 0 0; max-width:100vw; border-radius:24px 24px 0 0; } main { padding:12px; gap:12px; }
+  header h1 { white-space:nowrap; } header .add { width:40px; padding:0; justify-content:center; } header .add span { display:none; } }
 .dh { display:flex; align-items:center; justify-content:space-between; padding:16px 18px 4px; }
 .dh h2 { margin:0; font-size:20px; font-weight:600; } .dh button { width:44px; height:44px; display:grid; place-items:center; margin-right:-10px; }
 .db { padding:0 18px; overflow:auto; }
@@ -173,7 +178,9 @@ function findPrinters(hass) {
     const device = hass.devices?.[printer.id];
     printer.name = device?.name_by_user || device?.name || "";
     printer.nozzles.sort(order.compare);
-    printer.spools.sort((a, b) => order.compare(hass.states[a].attributes.slot, hass.states[b].attributes.slot));
+    // AMS, AMS HT, external spool
+    const place = (id) => (hass.states[id].attributes.slot || "").replace(/^HT/, "Y").replace(/^EXT$/, "Z");
+    printer.spools.sort((a, b) => order.compare(place(a), place(b)));
   }
   return [...printers.values()].sort((a, b) => order.compare(a.name, b.name));
 }
@@ -316,7 +323,7 @@ class PrinterCard {
     this.light.replaceChildren(icon("light"), t.light);
     this.link.hidden = !printer.connection;
     this.link.setAttribute("aria-pressed", wanted);
-    this.link.replaceChildren(icon("link"), t.connection);
+    this.link.replaceChildren(icon("link"), wanted ? t.disconnect : t.connect);
     this.note.hidden = !printer.connection;
     this.note.textContent = t.limit;
 
@@ -345,7 +352,7 @@ class PrinterCard {
     const filled = known(state);
     const roll = el("span", { className: `roll${filled ? "" : " none"}` });
     if (filled && isColor(color)) roll.style.setProperty("--c", color);
-    const label = slot === "EXT" ? t.external : printer.set_filament ? `${t.toolhead} ${slot}` : `${t.slot} ${slot}`;
+    const label = slot === "EXT" ? t.external : printer.set_filament ? `${t.toolhead} ${slot}` : slot?.startsWith("HT") ? `AMS HT ${slot.slice(2)}` : `${t.slot} ${slot}`;
     const name = filled ? [material, variant].filter(Boolean).join(" ") || state.state : t.empty;
     return el("button", {
       className: "spool",
@@ -378,12 +385,15 @@ class MonitorIcHome extends HTMLElement {
   set panel(_panel) {
     if (this.header) return;
     this.setAttribute("page", "");
+    this.addButton = this.newAddButton();
     this.header = el("header", {}, el("button", {
+      className: "menu",
       ariaLabel: "Menu",
       onclick: () => this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true })),
-    }, icon("menu")), el("h1", {}, "Monitor-IC-HOME"));
+    }, icon("menu")), el("h1", {}, "Monitor-IC-HOME"), this.addButton);
     this.main.before(this.header);
     this.narrow = this._narrow;
+    if (this._hass) this.drawAddButton(this.addButton);
   }
 
   set narrow(value) {
@@ -403,7 +413,26 @@ class MonitorIcHome extends HTMLElement {
 
   get hass() { return this._hass; }
 
+  newAddButton() {
+    return el("button", { className: "add", hidden: true, onclick: () => {
+      // Opens the setup of Home Assistant, where the address and the Access Code are entered.
+      history.pushState(null, "", `/config/integrations/dashboard/add?domain=${DOMAIN}`);
+      window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+    } });
+  }
+
+  drawAddButton(button) {
+    if (!button) return;
+    button.hidden = !this._hass.user?.is_admin;
+    if (button.title !== this.texts.addPrinter) {
+      button.title = this.texts.addPrinter;
+      button.ariaLabel = this.texts.addPrinter;
+      button.replaceChildren(icon("plus"), el("span", {}, this.texts.addPrinter));
+    }
+  }
+
   render() {
+    this.drawAddButton(this.addButton);
     let printers = findPrinters(this._hass);
     if (this.config?.device) printers = printers.filter((p) => p.id === this.config.device || p.name === this.config.device);
     for (const [id, card] of this.cards) {
@@ -420,6 +449,9 @@ class MonitorIcHome extends HTMLElement {
     }
     if (!printers.length) {
       this.blank = el("div", { className: "empty" }, el("b", {}, this.texts.none), this.texts.add);
+      const button = this.newAddButton();
+      this.drawAddButton(button);
+      this.blank.append(button);
       this.main.append(this.blank);
     }
     if (this.choice) {

@@ -77,6 +77,12 @@ flow = step(flow, {**values, "access_code": "Test1234"})
 assert flow["step_id"] == "certificate", flow
 done = step(flow, {})
 assert done["type"] == "create_entry", done
+time.sleep(3)
+SWITCH = {"entity_id": "switch.p1s_connection_to_the_printer"}
+# Disconnected until somebody asks for it.
+assert states("switch.p1s")[SWITCH["entity_id"]]["state"] == "off"
+assert states("sensor.p1s_status")["sensor.p1s_status"]["state"] == "unavailable"
+call("/api/services/switch/turn_on", SWITCH)
 time.sleep(4)
 for name, state in {**states(".u1_"), **states(".p1s_")}.items():
     shown = {k: v for k, v in state["attributes"].items() if k in ("brand", "material", "variant", "color", "source", "friendly_name")}
@@ -141,7 +147,6 @@ for _ in range(75):
 else:
     raise SystemExit("P1S did not come back")
 # The printer is freed for the phone and taken back.
-SWITCH = {"entity_id": "switch.p1s_connection_to_the_printer"}
 call("/api/camera_proxy/camera.p1s_camera", raw=True)
 act("switch/turn_off", SWITCH)
 time.sleep(2)
@@ -151,8 +156,19 @@ assert states("sensor.p1s_status")["sensor.p1s_status"]["state"] == "unavailable
 ours = [line for line in log.splitlines() if line.split()[4].startswith("127.0.0.3:")]
 assert not ours, ours
 p1s = next(e for e in call("/api/config/config_entries/entry") if e["title"] == "P1S")
-call(f"/api/config/config_entries/entry/{p1s['entry_id']}/reload", {})
+act("switch/turn_on", SWITCH)
+time.sleep(4)
+assert states("sensor.p1s_status")["sensor.p1s_status"]["state"] == "printing"
+subprocess.run(["docker", "restart", "ha"], check=True, capture_output=True)
+for _ in range(60):
+    time.sleep(2)
+    try:
+        if states("switch.p1s"):
+            break
+    except (OSError, SystemExit):
+        pass
 time.sleep(3)
+print("after a restart:", states("switch.p1s")[SWITCH["entity_id"]]["state"], states("sensor.p1s_status")["sensor.p1s_status"]["state"])
 assert states("switch.p1s")[SWITCH["entity_id"]]["state"] == "off"
 assert "3 connections" in states("switch.p1s")[SWITCH["entity_id"]]["attributes"]["note"]
 act("switch/turn_on", SWITCH)

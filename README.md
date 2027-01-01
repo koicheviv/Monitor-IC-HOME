@@ -9,6 +9,8 @@ Your 3D printers in Home Assistant, on the computer, on Android and on the iPhon
 
 <img src="docs/phone.png" width="300" alt="Choosing a spool on the phone, sample data">
 
+Administrators can add more printers with **Add printer** on the page.
+
 ## What it shows
 
 | | Snapmaker U1 | Bambu Lab P1S / P1P, A1 | Other Bambu Lab |
@@ -43,7 +45,7 @@ device: Snapmaker U1   # optional, only this printer
 
 The IP address, the serial number and the Access Code are on the printer screen. During the setup you confirm the certificate of the printer; the Access Code is only sent to a printer with this certificate. The camera connects only while you are watching.
 
-**The P1S accepts only about 3 connections at the same time.** Bambu Studio, Bambu Handy, Home Assistant and every phone with Monitor-IC-HOME count. Bambu Lab does not publish the exact number. If another app cannot connect, close one of them or switch off **Connection to the printer**; Home Assistant then frees the printer until you switch it on again.
+**The P1S accepts only about 3 connections at the same time.** Bambu Studio, Bambu Handy, Home Assistant and every phone with Monitor-IC-HOME count. Bambu Lab does not publish the exact number. Therefore Home Assistant never connects to a Bambu printer by itself: after every start it is disconnected until you press **Connect** on the page or switch on **Connection to the printer**. **Disconnect** frees the printer again. To connect automatically, use an automation that switches it on.
 
 ### Snapmaker U1 spools
 

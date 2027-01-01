@@ -27,7 +27,6 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from .const import (
     CAMERA_MODELS,
     CONF_ACCESS_CODE,
-    CONF_CONNECTED,
     CONF_FINGERPRINT,
     CONF_MODEL,
     CONF_SERIAL,
@@ -238,34 +237,19 @@ class BambuCoordinator(DataUpdateCoordinator[PrinterData]):
         self.data = PrinterData()
         self._report = Report()
         self._client: mqtt.Client | None = None
-        self._ready = asyncio.Event()
+        self.wanted = False
         self._camera: asyncio.Task[None] | None = None
         self._frame: bytes | None = None
         self._frame_ready = asyncio.Event()
         self._viewed_at = 0.0
 
     async def async_start(self) -> None:
-        """Connect; the reports then arrive by themselves."""
+        """Stay disconnected after every start, so that the printer is free for other apps."""
         self.last_update_success = False
-        if not self.wanted:
-            return
-        await self._async_connect()
-        # Entities for the slots need a first report; a switched off printer is added without them.
-        with contextlib.suppress(TimeoutError):
-            async with asyncio.timeout(10):
-                await self._ready.wait()
-
-    @property
-    def wanted(self) -> bool:
-        """False while Home Assistant leaves the printer to other apps."""
-        return self.config_entry is None or self.config_entry.options.get(CONF_CONNECTED, True)
 
     async def async_set_wanted(self, on: bool) -> None:
-        """Take the connection, or free it for another app. Kept over a restart."""
-        if self.config_entry:
-            self.hass.config_entries.async_update_entry(
-                self.config_entry, options={**self.config_entry.options, CONF_CONNECTED: on}
-            )
+        """Take the connection, or free it for another app."""
+        self.wanted = on
         if on and self._client is None:
             await self._async_connect()
         elif not on:
@@ -321,7 +305,6 @@ class BambuCoordinator(DataUpdateCoordinator[PrinterData]):
     def _async_report(self, payload: bytes) -> None:
         if self._client is not None and self._report.apply(payload):
             self.async_set_updated_data(self._report.data())
-            self._ready.set()
 
     @callback
     def _async_lost(self) -> None:
@@ -330,7 +313,6 @@ class BambuCoordinator(DataUpdateCoordinator[PrinterData]):
 
     @callback
     def _async_refused(self) -> None:
-        self._ready.set()
         self.async_set_update_error(UpdateFailed("The printer refused the Access Code"))
         if self.config_entry:
             self.config_entry.async_start_reauth(self.hass)

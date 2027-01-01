@@ -50,6 +50,12 @@ with sync_playwright() as play:
     page.locator(".df p.bad").wait_for(timeout=20000)
     print("while printing:", page.locator(".df p").inner_text())
     picture("dialog")
+    page.locator(".dh button").click()
+    page.locator("header .add").click()
+    page.get_by_text("OK", exact=True).click()
+    page.get_by_text("Which printer?").wait_for(timeout=30000)
+    print("add printer: the choice is shown")
+    picture("add")
     print("page errors", errors)
     assert "Creality" in text[0] + text[1] and "42%" in text[0] + text[1] and not errors
     browser.close()

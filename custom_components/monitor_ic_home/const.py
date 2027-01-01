@@ -7,7 +7,6 @@ CONF_SERIAL = "serial"
 CONF_ACCESS_CODE = "access_code"
 CONF_FINGERPRINT = "fingerprint"
 CONF_MODEL = "model"
-CONF_CONNECTED = "connected"
 
 KIND_U1 = "snapmaker_u1"
 KIND_BAMBU = "bambu"
