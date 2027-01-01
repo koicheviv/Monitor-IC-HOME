@@ -95,12 +95,31 @@ def test_bambu_values():
     assert {slot: spool.name for slot, spool in data.spools.items()} == {
         "1.1": "", "1.2": "Bambu Lab PLA Matte", "HT1": "Bambu Lab PLA Matte", "EXT": "PETG"}
     # Only the change arrives; the rest stays.
-    report.apply(b'{"print":{"mc_percent":43,"ams":{"tray_now":"1"},"print_error":50348044}}')
+    report.apply(b'{"print":{"mc_percent":43,"ams":{"tray_now":"1"},"print_error":50364419}}')
     data = report.data()
-    assert data.progress == 43 and data.spools["1.2"].color == "#112233" and data.message == "0300-400C"
+    assert data.progress == 43 and data.spools["1.2"].color == "#112233" and data.message == "0300-8003"
     report.apply(b'{"print":{"gcode_state":"IDLE","print_error":0}}')
     data = report.data()
     assert (data.state, data.job, data.progress, data.remaining_minutes, data.message) == ("idle",) + (None,) * 4
+
+
+def test_cancelled_bambu_print_is_not_an_error():
+    report = Report()
+
+    def after(**changes):
+        report.apply(json.dumps({"print": changes}).encode())
+        data = report.data()
+        return data.state, data.message
+
+    assert after(gcode_state="RUNNING", print_error=0) == ("printing", None)
+    after(print_error=50348044)
+    assert after(gcode_state="FAILED") == ("cancelled", None)
+    assert after(print_error=0) == ("cancelled", None)
+    assert after(gcode_state="RUNNING") == ("printing", None)
+    assert after(gcode_state="FAILED", print_error=0x03008003) == ("failed", "0300-8003")
+    assert after(print_error=0) == ("failed", None)
+    after(gcode_state="PREPARE")
+    assert after(gcode_state="FAILED") == ("stopped", None)
 
 
 SPOOL = {"action": "assigned", "toolhead": 1, "brand": "Polymaker", "material": "PLA+",

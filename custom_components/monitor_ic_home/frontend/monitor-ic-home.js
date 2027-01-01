@@ -8,7 +8,7 @@ const COLORS = {
 const TEXTS = {
   en: {
     idle: "Idle", preparing: "Preparing", printing: "Printing", paused: "Paused", finished: "Finished",
-    cancelled: "Cancelled", failed: "Error", offline: "Not connected", off: "Disconnected",
+    cancelled: "Cancelled", stopped: "Stopped", failed: "Error", offline: "Not connected", off: "Disconnected",
     left: "left", ready: "ready at", layer: "Layer", bed: "Bed", nozzle: "Nozzle", empty: "Empty",
     light: "Light", camera: "Show camera", stop: "Stop camera", waiting: "Waiting for the camera…",
     nocam: "No picture from the camera", spools: "Spools", set: "Set spool", external: "External", slot: "Slot",
@@ -20,7 +20,7 @@ const TEXTS = {
   },
   bg: {
     idle: "Готов", preparing: "Подготовка", printing: "Печата", paused: "На пауза", finished: "Завършен",
-    cancelled: "Отказан", failed: "Грешка", offline: "Няма връзка", off: "Изключен от Home Assistant",
+    cancelled: "Отказан", stopped: "Спрян", failed: "Грешка", offline: "Няма връзка", off: "Изключен от Home Assistant",
     left: "остават", ready: "готов в", layer: "Слой", bed: "Маса", nozzle: "Дюза", empty: "Празно",
     light: "Светлина", camera: "Покажи камерата", stop: "Спри камерата", waiting: "Изчакване на камерата…",
     nocam: "Няма картина от камерата", spools: "Ролки", set: "Задай ролка", external: "Външна", slot: "Слот",
@@ -79,7 +79,7 @@ article { background:var(--panel); border-radius:20px; border:1px solid var(--li
 .state { display:flex; align-items:center; gap:8px; margin-top:2px; font-size:15px; color:var(--muted); }
 .dot { width:9px; height:9px; border-radius:50%; background:currentColor; flex:none; }
 .printing { color:#12a4ea; } .preparing { color:#12a4ea; } .paused { color:#e39a00; } .failed { color:#e5484d; }
-.finished { color:#1fae55; } .idle { color:#1fae55; } .cancelled, .offline, .off { color:var(--muted); }
+.finished { color:#1fae55; } .idle { color:#1fae55; } .cancelled, .stopped, .offline, .off { color:var(--muted); }
 .ring { position:relative; width:76px; height:76px; margin-left:auto; flex:none; }
 .ring svg { width:100%; height:100%; transform:rotate(-90deg); }
 .ring circle { fill:none; stroke-width:7; }

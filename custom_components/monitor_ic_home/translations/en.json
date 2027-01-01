@@ -81,7 +81,8 @@
           "paused": "Paused",
           "finished": "Finished",
           "cancelled": "Cancelled",
-          "failed": "Error"
+          "failed": "Error",
+          "stopped": "Stopped"
         }
       },
       "progress": {

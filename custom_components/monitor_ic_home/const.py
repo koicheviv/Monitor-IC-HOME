@@ -15,4 +15,4 @@ KIND_BAMBU = "bambu"
 CAMERA_MODELS = ("p1", "a1")
 MODELS = (*CAMERA_MODELS, "other")
 
-STATES = ("idle", "preparing", "printing", "paused", "finished", "cancelled", "failed", "offline")
+STATES = ("idle", "preparing", "printing", "paused", "finished", "cancelled", "stopped", "failed", "offline")

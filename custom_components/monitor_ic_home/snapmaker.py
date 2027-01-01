@@ -199,7 +199,7 @@ class SnapmakerCoordinator(DataUpdateCoordinator[PrinterData]):
                     raise refuse("not_confirmed")
             except (ClientError, TimeoutError, ValueError, KeyError, TypeError) as err:
                 raise refuse("no_answer") from err
-        await self.async_request_refresh()
+        await self.async_refresh()
 
     async def async_set_light(self, on: bool) -> None:
         """Switch the chamber light."""
@@ -207,7 +207,7 @@ class SnapmakerCoordinator(DataUpdateCoordinator[PrinterData]):
             await self._async_script(f"SET_LED LED=cavity_led WHITE={int(on)}")
         except (ClientError, TimeoutError, ValueError) as err:
             raise refuse("no_answer") from err
-        await self.async_request_refresh()
+        await self.async_refresh()
 
     async def _async_script(self, script: str) -> None:
         async with self._session.post(

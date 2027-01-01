@@ -43,6 +43,8 @@ MAX_PICTURE = 8 * 1024 * 1024
 # The P1 series accepts only a few connections at the same time, so the phone must get its turn.
 CAMERA_IDLE_SECONDS = 12
 RECONNECT_SECONDS = (60, 180)
+# Sent for a few seconds after a print was cancelled; the state itself is FAILED, as for an error.
+CANCELLED = (0x0300400C, 0x0500400E)
 REFUSED = (4, 5, 134, 135)
 PRINT_STATES = {
     "IDLE": "idle",
@@ -143,6 +145,7 @@ class Report:
         """Start without values."""
         self.values: dict[str, Any] = {}
         self._units: list[dict[str, Any]] = []
+        self._end: str | None = None
 
     def apply(self, payload: bytes) -> bool:
         """Add one report; False when it holds no printer status."""
@@ -152,10 +155,21 @@ class Report:
             return False
         if not isinstance(changed, dict):
             return False
+        before = str(self.values.get("gcode_state", "")).upper()
         ams = changed.get("ams")
         if isinstance(ams, dict) and isinstance(ams.get("ams"), list):
             self._units = [unit for unit in ams["ams"] if isinstance(unit, dict)]
         self.values.update({key: value for key, value in changed.items() if value is not None})
+        state = str(self.values.get("gcode_state", "")).upper()
+        error = number(self.values.get("print_error"))
+        if error in CANCELLED:
+            self._end = "cancelled"
+        elif state == "FAILED":
+            # Without a code nobody can tell any more whether it was cancelled.
+            if self._end != "cancelled" and (error or self._end is None):
+                self._end = "failed" if error else "stopped"
+        elif state != before:
+            self._end = None
         return "gcode_state" in self.values
 
     def data(self) -> PrinterData:
@@ -176,7 +190,9 @@ class Report:
             remaining = number(values.get("mc_remaining_time"))
             data.remaining_minutes = None if remaining is None else int(remaining)
         error = number(values.get("print_error"))
-        if error:
+        if raw == "FAILED" and self._end:
+            data.state = self._end
+        if error and error not in CANCELLED:
             code = f"{int(error) & 0xFFFFFFFF:08X}"
             data.message = f"{code[:4]}-{code[4:]}"
         for light in values.get("lights_report") or []:

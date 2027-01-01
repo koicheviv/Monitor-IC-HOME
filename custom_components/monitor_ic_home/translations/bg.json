@@ -81,7 +81,8 @@
           "paused": "На пауза",
           "finished": "Завършен",
           "cancelled": "Отказан",
-          "failed": "Грешка"
+          "failed": "Грешка",
+          "stopped": "Спрян"
         }
       },
       "progress": {
