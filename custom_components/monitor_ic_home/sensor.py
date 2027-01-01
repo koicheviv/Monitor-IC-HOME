@@ -179,6 +179,7 @@ class SpoolSensor(PrinterEntity, SensorEntity):
         """The separate values, for cards and automations."""
         spool, assigned_at = self._spool()
         values = {
+            "slot": self._slot,
             "brand": spool.brand,
             "material": spool.material,
             "variant": spool.variant,

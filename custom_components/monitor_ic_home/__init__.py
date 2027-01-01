@@ -9,7 +9,8 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 
 from .bambu import BambuCoordinator
-from .const import CONF_KIND, KIND_U1
+from .const import CONF_KIND, DOMAIN, KIND_U1
+from .page import async_add_page, remove_page
 from .phone import PhoneSpools, async_forget
 from .snapmaker import SnapmakerCoordinator
 
@@ -37,6 +38,7 @@ type PrinterConfigEntry = ConfigEntry[Printer]
 
 async def async_setup_entry(hass: HomeAssistant, entry: PrinterConfigEntry) -> bool:
     """Connect one printer."""
+    await async_add_page(hass)
     is_u1 = entry.data[CONF_KIND] == KIND_U1
     coordinator = SnapmakerCoordinator(hass, entry) if is_u1 else BambuCoordinator(hass, entry)
     await coordinator.async_start()
@@ -59,4 +61,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: PrinterConfigEntry) -> 
 
 async def async_remove_entry(hass: HomeAssistant, entry: PrinterConfigEntry) -> None:
     """Delete what was saved for the printer."""
+    if not hass.config_entries.async_entries(DOMAIN):
+        remove_page(hass)
     await async_forget(hass, entry)

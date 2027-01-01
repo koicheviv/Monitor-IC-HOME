@@ -41,7 +41,10 @@ for _ in range(90):
 client = URL + "/"
 code = call("/api/onboarding/users", {"client_id": client, "name": "t", "username": "t",
                                       "password": "test-only", "language": "en"})["auth_code"]
-TOKEN = call("/auth/token", {"grant_type": "authorization_code", "code": code, "client_id": client}, form=True)["access_token"]
+TOKENS = call("/auth/token", {"grant_type": "authorization_code", "code": code, "client_id": client}, form=True)
+TOKEN = TOKENS["access_token"]
+for part in ("core_config", "analytics", "integration"):
+    call("/api/onboarding/" + part, {"client_id": client, "redirect_uri": client} if part == "integration" else {})
 print("Home Assistant", call("/api/config")["version"])
 
 
@@ -90,6 +93,7 @@ for name in ("u1", "p1s"):
 time.sleep(3)
 print({n: s["state"] for n, s in states("light.").items()})
 assert states("light.u1")["light.u1_chamber_light"]["state"] == "on"
+subprocess.run(["python3", "tests/page.py", json.dumps(TOKENS)], check=True)
 # A spool is chosen in Home Assistant.
 print({n: (s["state"], s["attributes"]["options"]) for n, s in states("select.u1").items()})
 

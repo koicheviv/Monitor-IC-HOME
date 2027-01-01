@@ -10,7 +10,7 @@ jobs:
       - uses: astral-sh/setup-uv@v5
       - run: |
           uv venv --python 3.14
-          uv pip install pytest-homeassistant-custom-component PyTurboJPEG numpy av
+          uv pip install pytest-homeassistant-custom-component PyTurboJPEG numpy av home-assistant-frontend
           # Exactly the library versions that Home Assistant ships with.
           C=$(.venv/bin/python -c "import homeassistant,os;print(os.path.dirname(homeassistant.__file__))")/package_constraints.txt
           .venv/bin/python - "$C" > own.txt <<'P'
@@ -45,7 +45,10 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           sudo sh -c 'nohup /usr/bin/python3 tests/fake_printers.py /tmp/cam > /tmp/cam/fake.log 2>&1 &'
           sleep 3; cat /tmp/cam/fake.log; curl -sf "http://127.0.0.2:7125/printer/objects/query?print_stats" | head -c 100
-      - run: |
+      - env:
+          SHOT: ${{ github.event.repository.private }}
+        run: |
+          pip3 install --break-system-packages -q playwright
           mkdir config && cp -r custom_components config/
           docker run -d --name ha --network host -v "$PWD/config:/config" ghcr.io/home-assistant/home-assistant:stable
           python3 tests/live.py || { docker logs ha 2>&1 | tail -60; tail -20 /tmp/cam/m.log /tmp/cam/fake.log; exit 1; }

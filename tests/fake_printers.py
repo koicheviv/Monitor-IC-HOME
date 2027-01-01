@@ -9,7 +9,7 @@ import sys
 from aiohttp import web
 
 sys.path.insert(0, "tests")
-JPEG = b"\xff\xd8" + b"u1" * 2000 + b"\xff\xd9"
+JPEG = open("tests/test.jpg", "rb").read()
 light = [0.0]
 printing = [True]
 heads = {"filament_type": ["PLA"] * 4, "filament_vendor": ["Generic"] * 4, "filament_sub_type": ["NONE"] * 4,
@@ -75,14 +75,14 @@ async def meta(_request):
 
 
 async def thumb(_request):
-    return web.Response(body=b"\x89PNG big")
+    return web.FileResponse("tests/test.jpg")
 
 
 async def camera(reader, writer):
     packet = await reader.readexactly(80)
     assert packet[16:20] == b"bblp" and packet[48:56] == b"Test1234", packet
     while True:
-        frame = b"\xff\xd8" + b"p1" * 2000 + b"\xff\xd9"
+        frame = JPEG
         writer.write(struct.pack("<IIII", len(frame), 0, 0, 0) + frame)
         await writer.drain()
         await asyncio.sleep(0.5)
