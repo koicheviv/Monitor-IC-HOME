@@ -27,7 +27,7 @@ In older versions with HACS use **Custom repositories**, type Integration.
 
 The IP address, the serial number and the Access Code are on the printer screen. During the setup you confirm the certificate of the printer; the Access Code is only sent to a printer with this certificate. The camera connects only while you are watching.
 
-The P1 series accepts only a few connections at the same time. If another app cannot connect, switch off **Connection to the printer**; Home Assistant then frees the printer until you switch it on again.
+**The P1S accepts only about 3 connections at the same time.** Bambu Studio, Bambu Handy, Home Assistant and every phone with Monitor-IC-HOME count. Bambu Lab does not publish the exact number. If another app cannot connect, close one of them or switch off **Connection to the printer**; Home Assistant then frees the printer until you switch it on again.
 
 ### Snapmaker U1 spools
 

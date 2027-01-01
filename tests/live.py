@@ -150,6 +150,7 @@ p1s = next(e for e in call("/api/config/config_entries/entry") if e["title"] == 
 call(f"/api/config/config_entries/entry/{p1s['entry_id']}/reload", {})
 time.sleep(3)
 assert states("switch.p1s")[SWITCH["entity_id"]]["state"] == "off"
+assert "3 connections" in states("switch.p1s")[SWITCH["entity_id"]]["attributes"]["note"]
 act("switch/turn_on", SWITCH)
 time.sleep(4)
 assert states("sensor.p1s_status")["sensor.p1s_status"]["state"] == "printing"

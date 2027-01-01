@@ -14,6 +14,18 @@ from .const import CONF_KIND, KIND_BAMBU
 from .entity import PrinterEntity
 
 
+NOTES = {
+    "en": (
+        "The P1S accepts only about 3 connections at the same time. Bambu Studio, Bambu Handy, "
+        "Home Assistant and every phone with HOME count. If one cannot connect, close another."
+    ),
+    "bg": (
+        "P1S приема само около 3 връзки едновременно. Броят се Bambu Studio, Bambu Handy, "
+        "Home Assistant и всеки телефон с HOME. Ако някой не може да се свърже, затвори друг."
+    ),
+}
+
+
 async def async_setup_entry(
     hass: HomeAssistant, entry: PrinterConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
@@ -27,6 +39,11 @@ class ConnectionSwitch(PrinterEntity, SwitchEntity):
 
     _attr_icon = "mdi:lan-connect"
     _attr_entity_category = EntityCategory.CONFIG
+
+    @property
+    def extra_state_attributes(self) -> dict[str, str]:
+        """Explain why the switch exists, where it is used."""
+        return {"note": NOTES.get(self.hass.config.language, NOTES["en"])}
 
     @property
     def available(self) -> bool:

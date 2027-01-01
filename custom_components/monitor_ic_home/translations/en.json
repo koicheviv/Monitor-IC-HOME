@@ -22,7 +22,7 @@
       },
       "bambu": {
         "title": "Bambu Lab",
-        "description": "The values are on the printer screen, in the network settings. The Access Code stays in this Home Assistant.",
+        "description": "The values are on the printer screen, in the network settings. The Access Code stays in this Home Assistant.\n\n**The P1S accepts only about 3 connections at the same time. Bambu Studio, Bambu Handy, Home Assistant and every phone with HOME count. If one cannot connect, close another.**",
         "data": {
           "name": "Name",
           "model": "Model",
@@ -33,11 +33,11 @@
       },
       "certificate": {
         "title": "Is this your printer?",
-        "description": "{host} shows this certificate:\n\n`{fingerprint}`\n\nContinue only if {host} is the address on your printer screen. The Access Code is sent after that."
+        "description": "{host} shows this certificate:\n\n`{fingerprint}`\n\nContinue only if {host} is the address on your printer screen. The Access Code is sent after that.\n\nThe P1S accepts only about 3 connections at the same time. Bambu Studio, Bambu Handy, Home Assistant and every phone with HOME count. If one cannot connect, close another."
       }
     },
     "error": {
-      "cannot_connect": "The printer did not answer. Check that it is on and that the address is right.",
+      "cannot_connect": "The printer did not answer. Check that it is on and that the address is right. A P1S also refuses when too many apps are connected, for example Bambu Studio or Bambu Handy.",
       "not_this_printer": "This is not a Snapmaker U1.",
       "wrong_host": "This is not an IP address.",
       "wrong_code_format": "The Access Code has 8 letters and numbers.",

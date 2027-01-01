@@ -22,7 +22,7 @@
       },
       "bambu": {
         "title": "Bambu Lab",
-        "description": "Данните са на екрана на принтера, в настройките за мрежа. Access Code остава само в този Home Assistant.",
+        "description": "Данните са на екрана на принтера, в настройките за мрежа. Access Code остава само в този Home Assistant.\n\n**P1S приема само около 3 връзки едновременно. Броят се Bambu Studio, Bambu Handy, Home Assistant и всеки телефон с HOME. Ако някой не може да се свърже, затвори друг.**",
         "data": {
           "name": "Име",
           "model": "Модел",
@@ -33,11 +33,11 @@
       },
       "certificate": {
         "title": "Това твоят принтер ли е?",
-        "description": "{host} показва този сертификат:\n\n`{fingerprint}`\n\nПродължи само ако {host} е адресът на екрана на принтера. Едва тогава се изпраща Access Code."
+        "description": "{host} показва този сертификат:\n\n`{fingerprint}`\n\nПродължи само ако {host} е адресът на екрана на принтера. Едва тогава се изпраща Access Code.\n\nP1S приема само около 3 връзки едновременно. Броят се Bambu Studio, Bambu Handy, Home Assistant и всеки телефон с HOME. Ако някой не може да се свърже, затвори друг."
       }
     },
     "error": {
-      "cannot_connect": "Принтерът не отговори. Провери дали е включен и дали адресът е верен.",
+      "cannot_connect": "Принтерът не отговори. Провери дали е включен и дали адресът е верен. P1S отказва и когато са свързани твърде много програми, например Bambu Studio или Bambu Handy.",
       "not_this_printer": "Това не е Snapmaker U1.",
       "wrong_host": "Това не е IP адрес.",
       "wrong_code_format": "Access Code е от 8 букви и цифри.",
