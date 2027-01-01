@@ -22,10 +22,10 @@ import paho.mqtt.client as mqtt
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .const import CAMERA_MODELS, CONF_ACCESS_CODE, CONF_FINGERPRINT, CONF_MODEL, CONF_SERIAL, DOMAIN
+from .filament import refuse
 from .model import PrinterData, Spool, clean, color, number
 
 _LOGGER = logging.getLogger(__name__)
@@ -325,7 +325,7 @@ class BambuCoordinator(DataUpdateCoordinator[PrinterData]):
             }
         )
         if not sent:
-            raise HomeAssistantError("The printer is not connected")
+            raise refuse("no_answer")
 
     async def async_camera_image(self) -> bytes | None:
         """The newest picture. The camera is only connected while somebody is watching."""

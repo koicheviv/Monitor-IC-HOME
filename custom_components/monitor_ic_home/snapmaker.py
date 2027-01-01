@@ -14,11 +14,11 @@ from aiohttp import ClientError, ClientSession, ClientTimeout
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .const import DOMAIN
+from .filament import Profile, check, command, read_table, refuse, table_name
 from .model import PrinterData, Spool, clean, color, number
 
 _LOGGER = logging.getLogger(__name__)
@@ -28,7 +28,7 @@ MAX_PICTURE = 4_000_000
 HEARTBEAT_SECONDS = 10
 OBJECTS = (
     "print_stats&display_status&print_task_config&webhooks&heater_bed"
-    "&extruder&extruder1&extruder2&extruder3&led%20cavity_led"
+    "&extruder&extruder1&extruder2&extruder3&led%20cavity_led&machine_state_manager"
 )
 PRINT_STATES = {
     "printing": "printing",
@@ -132,10 +132,21 @@ class SnapmakerCoordinator(DataUpdateCoordinator[PrinterData]):
         self._heartbeat_at = 0.0
         self._heartbeat_lock = asyncio.Lock()
         self._picture: tuple[str, bytes | None] = ("", None)
+        self._tables: dict[str, dict[str, Profile]] = {}
+        self._nozzles: dict[int, str | None] = {}
+        self._table_retry_at = 0.0
+        self._spool_lock = asyncio.Lock()
+        self.chosen: dict[str, str | None] = {"toolhead": "1", "filament": None, "color": None}
 
     async def _async_update_data(self) -> PrinterData:
         try:
-            return parse(await async_read_status(self._session, self._host))
+            status = await async_read_status(self._session, self._host)
+            self._nozzles = {
+                head: table_name(status.get("extruder" if head == 1 else f"extruder{head - 1}") or {})
+                for head in range(1, 5)
+            }
+            await self._async_load_tables()
+            return parse(status)
         except (ClientError, TimeoutError, ValueError, KeyError, TypeError) as err:
             raise UpdateFailed("The Snapmaker U1 did not answer") from err
 
@@ -146,18 +157,64 @@ class SnapmakerCoordinator(DataUpdateCoordinator[PrinterData]):
     async def async_stop(self) -> None:
         """Nothing stays open."""
 
+    async def _async_load_tables(self) -> None:
+        """Get the filament names for the installed nozzles, once after every start."""
+        missing = {name for name in self._nozzles.values() if name} - self._tables.keys()
+        if not missing or self.hass.loop.time() < self._table_retry_at:
+            return
+        self._table_retry_at = self.hass.loop.time() + 300
+        for name in missing:
+            try:
+                body = await _get(
+                    self._session, f"http://{self._host}:7125/server/files/config/snapmaker/{name}", MAX_JSON
+                )
+                if profiles := read_table(json.loads(body)):
+                    self._tables[name] = profiles
+            except (ClientError, TimeoutError, ValueError) as err:
+                _LOGGER.debug("No filament table %s: %s", name, err)
+
+    def filaments(self, head: int) -> dict[str, Profile]:
+        """The filaments that U1 knows for the nozzle of this toolhead."""
+        return self._tables.get(self._nozzles.get(head) or "", {})
+
+    async def async_set_spool(self, head: int, filament: str, color: str) -> None:
+        """Write a filament to one toolhead and wait until U1 confirms it."""
+        profile = self.filaments(head).get(filament)
+        if profile is None:
+            raise refuse("unknown_filament", number=str(head))
+        script = command(head, profile, color.upper())
+        async with self._spool_lock:
+            try:
+                check(await async_read_status(self._session, self._host), head)
+                await self._async_script(script)
+                for _ in range(5):
+                    await asyncio.sleep(1)
+                    now = parse(await async_read_status(self._session, self._host)).spools[str(head)]
+                    wanted = (profile.vendor.lower(), profile.material.lower(), profile.subtype.lower())
+                    if (now.brand.lower(), now.material.lower(), now.variant.lower()) == wanted and (
+                        now.color == color.upper()
+                    ):
+                        break
+                else:
+                    raise refuse("not_confirmed")
+            except (ClientError, TimeoutError, ValueError, KeyError, TypeError) as err:
+                raise refuse("no_answer") from err
+        await self.async_request_refresh()
+
     async def async_set_light(self, on: bool) -> None:
         """Switch the chamber light."""
-        script = f"SET_LED LED=cavity_led WHITE={int(on)}"
         try:
-            async with self._session.post(
-                f"http://{self._host}:7125/printer/gcode/script", json={"script": script}, timeout=TIMEOUT
-            ) as response:
-                if response.status != 200:
-                    raise HomeAssistantError(f"The printer refused the light: HTTP {response.status}")
-        except (ClientError, TimeoutError) as err:
-            raise HomeAssistantError("The printer did not answer") from err
+            await self._async_script(f"SET_LED LED=cavity_led WHITE={int(on)}")
+        except (ClientError, TimeoutError, ValueError) as err:
+            raise refuse("no_answer") from err
         await self.async_request_refresh()
+
+    async def _async_script(self, script: str) -> None:
+        async with self._session.post(
+            f"http://{self._host}:7125/printer/gcode/script", json={"script": script}, timeout=TIMEOUT
+        ) as response:
+            if response.status != 200:
+                raise refuse("refused")
 
     async def _async_heartbeat(self) -> bool:
         """The U1 only takes pictures while somebody asks for them."""

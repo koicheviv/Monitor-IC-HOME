@@ -1,0 +1,15 @@
+set_spool:
+  target:
+    entity:
+      integration: monitor_ic_home
+      domain: sensor
+  fields:
+    filament:
+      required: true
+      example: Generic PLA
+      selector:
+        text:
+    color:
+      required: true
+      selector:
+        color_rgb:

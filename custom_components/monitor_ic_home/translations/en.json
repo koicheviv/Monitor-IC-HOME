@@ -135,6 +135,83 @@
       "job_picture": {
         "name": "Job picture"
       }
+    },
+    "select": {
+      "set_toolhead": {
+        "name": "Set spool: toolhead"
+      },
+      "set_filament": {
+        "name": "Set spool: filament"
+      },
+      "set_color": {
+        "name": "Set spool: color",
+        "state": {
+          "white": "White",
+          "black": "Black",
+          "gray": "Gray",
+          "silver": "Silver",
+          "red": "Red",
+          "orange": "Orange",
+          "yellow": "Yellow",
+          "gold": "Gold",
+          "green": "Green",
+          "light_green": "Light green",
+          "blue": "Blue",
+          "light_blue": "Light blue",
+          "purple": "Purple",
+          "pink": "Pink",
+          "brown": "Brown",
+          "beige": "Beige",
+          "transparent": "Transparent"
+        }
+      }
+    },
+    "button": {
+      "send_spool": {
+        "name": "Set spool: send to U1"
+      }
+    }
+  },
+  "exceptions": {
+    "printer_busy": {
+      "message": "U1 is printing, or its state is not known. Nothing was changed."
+    },
+    "official_spool": {
+      "message": "U1 recognized the spool on toolhead {number} by its own RFID reader. Nothing was changed."
+    },
+    "unknown_filament": {
+      "message": "U1 does not know this filament for the nozzle of toolhead {number}. Choose one from the list."
+    },
+    "not_confirmed": {
+      "message": "U1 did not confirm the filament. Check the printer screen."
+    },
+    "no_answer": {
+      "message": "The printer did not answer."
+    },
+    "refused": {
+      "message": "The printer refused the command."
+    },
+    "choose_first": {
+      "message": "Choose a filament and a color first."
+    },
+    "not_a_toolhead": {
+      "message": "Choose a toolhead of the Snapmaker U1."
+    }
+  },
+  "services": {
+    "set_spool": {
+      "name": "Set spool",
+      "description": "Writes a filament to a toolhead of the Snapmaker U1.",
+      "fields": {
+        "filament": {
+          "name": "Filament",
+          "description": "A name from the filament list of the printer."
+        },
+        "color": {
+          "name": "Color",
+          "description": "Color of the filament."
+        }
+      }
     }
   }
 }

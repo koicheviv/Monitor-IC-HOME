@@ -88,6 +88,12 @@ class PhoneSpools:
             return None
         return spool, saved["assigned_at"]
 
+    async def async_forget_spool(self, head: str) -> None:
+        """Another spool was chosen in Home Assistant."""
+        if self._saved.pop(head, None):
+            await self._store.async_save(self._saved)
+        self._coordinator.async_update_listeners()
+
     async def _async_handle(self, hass: HomeAssistant, webhook_id: str, request: Request) -> Response:
         if (request.content_length or 0) > MAX_BODY:
             return Response(status=413)

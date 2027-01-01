@@ -135,6 +135,83 @@
       "job_picture": {
         "name": "Снимка на модела"
       }
+    },
+    "select": {
+      "set_toolhead": {
+        "name": "Задай ролка: глава"
+      },
+      "set_filament": {
+        "name": "Задай ролка: филамент"
+      },
+      "set_color": {
+        "name": "Задай ролка: цвят",
+        "state": {
+          "white": "Бял",
+          "black": "Черен",
+          "gray": "Сив",
+          "silver": "Сребрист",
+          "red": "Червен",
+          "orange": "Оранжев",
+          "yellow": "Жълт",
+          "gold": "Златист",
+          "green": "Зелен",
+          "light_green": "Светлозелен",
+          "blue": "Син",
+          "light_blue": "Светлосин",
+          "purple": "Лилав",
+          "pink": "Розов",
+          "brown": "Кафяв",
+          "beige": "Бежов",
+          "transparent": "Прозрачен"
+        }
+      }
+    },
+    "button": {
+      "send_spool": {
+        "name": "Задай ролка: изпрати към U1"
+      }
+    }
+  },
+  "exceptions": {
+    "printer_busy": {
+      "message": "U1 печата или състоянието му не е ясно. Нищо не е променено."
+    },
+    "official_spool": {
+      "message": "U1 е разпознал ролката на глава {number} със своя RFID четец. Нищо не е променено."
+    },
+    "unknown_filament": {
+      "message": "U1 не познава този филамент за дюзата на глава {number}. Избери от списъка."
+    },
+    "not_confirmed": {
+      "message": "U1 не потвърди филамента. Провери екрана на принтера."
+    },
+    "no_answer": {
+      "message": "Принтерът не отговори."
+    },
+    "refused": {
+      "message": "Принтерът отказа командата."
+    },
+    "choose_first": {
+      "message": "Първо избери филамент и цвят."
+    },
+    "not_a_toolhead": {
+      "message": "Избери глава на Snapmaker U1."
+    }
+  },
+  "services": {
+    "set_spool": {
+      "name": "Задай ролка",
+      "description": "Записва филамент на глава на Snapmaker U1.",
+      "fields": {
+        "filament": {
+          "name": "Филамент",
+          "description": "Име от списъка на принтера."
+        },
+        "color": {
+          "name": "Цвят",
+          "description": "Цвят на филамента."
+        }
+      }
     }
   }
 }

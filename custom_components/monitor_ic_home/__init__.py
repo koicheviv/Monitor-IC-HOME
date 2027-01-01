@@ -13,7 +13,14 @@ from .const import CONF_KIND, KIND_U1
 from .phone import PhoneSpools, async_forget
 from .snapmaker import SnapmakerCoordinator
 
-PLATFORMS = [Platform.CAMERA, Platform.IMAGE, Platform.LIGHT, Platform.SENSOR]
+PLATFORMS = [
+    Platform.BUTTON,
+    Platform.CAMERA,
+    Platform.IMAGE,
+    Platform.LIGHT,
+    Platform.SELECT,
+    Platform.SENSOR,
+]
 
 
 @dataclass

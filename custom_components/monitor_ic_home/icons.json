@@ -1,0 +1,5 @@
+{
+  "services": {
+    "set_spool": { "service": "mdi:printer-3d-nozzle" }
+  }
+}

@@ -3,12 +3,47 @@
 import json
 from unittest.mock import patch
 
+import pytest
+from homeassistant.exceptions import HomeAssistantError
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.monitor_ic_home.bambu import Report
+from custom_components.monitor_ic_home.filament import check, command, read_table, table_name
 from custom_components.monitor_ic_home.snapmaker import parse
 
 DOMAIN = "monitor_ic_home"
+TABLE = {"process_print_accel": 1, "generic_PLA_generic_vol_speed": 1, "generic_PLA_silk_vol_speed": 1,
+         "generic_PLA-CF_generic_vol_speed": 1, "Snapmaker_PLA_SnapSpeed_vol_speed": 1,
+         "Polymaker_PLA_generic_vol_speed": 1, 'x"_PLA_a_vol_speed': 1, "generic_A B_generic_vol_speed": 1}
+
+
+def test_filament_names():
+    profiles = read_table(TABLE)
+    assert list(profiles) == ["Generic PLA", "Generic PLA-CF", "Polymaker PLA", "Snapmaker PLA SnapSpeed"]
+    assert command(2, profiles["Snapmaker PLA SnapSpeed"], "#D6001C") == (
+        'SET_PRINT_FILAMENT_CONFIG CONFIG_EXTRUDER=1 VENDOR="Snapmaker" FILAMENT_TYPE=PLA '
+        'FILAMENT_SUBTYPE="SnapSpeed" FILAMENT_COLOR_RGBA=D6001CFF')
+    assert 'VENDOR="Generic" FILAMENT_TYPE=PLA FILAMENT_SUBTYPE=""' in command(1, profiles["Generic PLA"], "#000000")
+    for head, color in ((0, "#000000"), (5, "#000000"), (1, "red"), (1, "#00000G")):
+        with pytest.raises(ValueError):
+            command(head, profiles["Generic PLA"], color)
+    assert table_name({"nozzle_diameter": 0.4, "nozzle_volume_type": "High Flow"}) == "filament_para_high_flow_04.json"
+    assert table_name({"nozzle_diameter": 0.6}) == "filament_para_standard_06.json"
+    assert table_name({"nozzle_diameter": 0.4}) is None and table_name({}) is None
+
+
+@pytest.mark.parametrize(("machine", "printing", "official", "key"), [
+    ("PRINTING", "standby", False, "printer_busy"), ("IDLE", "printing", False, "printer_busy"),
+    ("IDLE", "paused", False, "printer_busy"), ("", "standby", False, "printer_busy"),
+    ("IDLE", "standby", True, "official_spool"), ("IDLE", "standby", False, None)])
+def test_when_a_spool_may_be_set(machine, printing, official, key):
+    status = {"machine_state_manager": {"main_state": machine}, "print_stats": {"state": printing},
+              "print_task_config": {"filament_official": [official] * 4}}
+    if key is None:
+        return check(status, 1)
+    with pytest.raises(HomeAssistantError) as error:
+        check(status, 1)
+    assert error.value.translation_key == key
 
 
 def u1(**changes):

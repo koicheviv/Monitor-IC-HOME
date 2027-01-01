@@ -90,6 +90,41 @@ for name in ("u1", "p1s"):
 time.sleep(3)
 print({n: s["state"] for n, s in states("light.").items()})
 assert states("light.u1")["light.u1_chamber_light"]["state"] == "on"
+# A spool is chosen in Home Assistant.
+print({n: (s["state"], s["attributes"]["options"]) for n, s in states("select.u1").items()})
+
+
+def act(service, data, wanted=True):
+    request = urllib.request.Request(f"{URL}/api/services/{service}", json.dumps(data).encode(),
+                                     {"Authorization": "Bearer " + TOKEN, "Content-Type": "application/json"})
+    try:
+        urllib.request.urlopen(request, timeout=40).read()
+        assert wanted, (service, data)
+    except urllib.error.HTTPError as err:
+        print("refused:", err.code, err.read()[:200])
+        assert not wanted, (service, data)
+
+
+SEND = {"entity_id": "button.u1_set_spool_send_to_u1"}
+act("button/press", SEND, False)
+for key, option in (("toolhead", "1"), ("filament", "Snapmaker PLA SnapSpeed"), ("color", "red")):
+    act("select/select_option", {"entity_id": f"select.u1_set_spool_{key}", "option": option})
+act("button/press", SEND, False)  # it is printing
+assert states("u1_toolhead_1")["sensor.u1_toolhead_1"]["state"] == "Creality PLA Hyper"
+urllib.request.urlopen("http://127.0.0.2:7125/stop").read()
+act("button/press", SEND)
+time.sleep(2)
+head = states("u1_toolhead_1")["sensor.u1_toolhead_1"]
+print(head["state"], head["attributes"])
+assert (head["state"], head["attributes"]["color"]) == ("Snapmaker PLA SnapSpeed", "#D6001C")
+SET = {"filament": "Generic PLA", "color": [1, 2, 255]}
+act("monitor_ic_home/set_spool", {"entity_id": "sensor.u1_toolhead_2", **SET})
+act("monitor_ic_home/set_spool", {"entity_id": "sensor.u1_toolhead_4", **SET}, False)  # official
+act("monitor_ic_home/set_spool", {"entity_id": "sensor.u1_bed", **SET}, False)
+act("monitor_ic_home/set_spool", {"entity_id": "sensor.u1_toolhead_2", **SET, "filament": 'PLA" X="1'}, False)
+time.sleep(2)
+assert states("u1_toolhead_2")["sensor.u1_toolhead_2"]["attributes"]["color"] == "#0102FF"
+assert states("u1_toolhead_4")["sensor.u1_toolhead_4"]["attributes"]["color"] == "#6667AB"
 # The printer is switched off and on again.
 subprocess.run(["sudo", "pkill", "-x", "mosquitto"], check=True)
 time.sleep(4)

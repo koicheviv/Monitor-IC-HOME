@@ -31,7 +31,9 @@ The IP address, the serial number and the Access Code are on the printer screen.
 
 The U1 itself knows a general name such as Generic PLA. The Android app **Monitor-IC-HOME** reads the spool tag and can send the real brand, material, variant and color: on the phone open **Spools > menu > Home Assistant > Scan code**. To see the code again, select **Configure** on the printer.
 
-Home Assistant only receives this result. This integration does not read tags and contains no tag keys.
+You can also choose a spool in Home Assistant, for example on an iPhone: open the U1, choose toolhead, filament and color under **Set spool**, then press **Send to U1**. The list comes from the printer. Nothing is changed while it prints, and a spool that U1 recognized by its own RFID reader stays as it is. The action **Set spool** accepts any color.
+
+From the phone Home Assistant only receives this result. This integration does not read tags and contains no tag keys.
 
 ---
 

@@ -6,6 +6,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+import voluptuous as vol
+
 from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
@@ -14,11 +16,13 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.const import PERCENTAGE, UnitOfTemperature, UnitOfTime
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import config_validation as cv, entity_platform
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import PrinterConfigEntry
 from .const import CONF_KIND, KIND_U1, STATES
 from .entity import PrinterEntity
+from .filament import refuse
 from .model import PrinterData, Spool
 
 
@@ -71,6 +75,15 @@ async def async_setup_entry(
     """Add the sensors; a new AMS is added when the printer reports it."""
     coordinator = entry.runtime_data.coordinator
     is_u1 = entry.data[CONF_KIND] == KIND_U1
+    if is_u1:
+        entity_platform.async_get_current_platform().async_register_entity_service(
+            "set_spool",
+            {
+                vol.Required("filament"): cv.string,
+                vol.Required("color"): vol.All(vol.Coerce(tuple), vol.ExactSequence((cv.byte,) * 3)),
+            },
+            "async_set_spool",
+        )
     async_add_entities(PrinterSensor(entry, description) for description in SENSORS)
     async_add_entities(
         NozzleSensor(entry, number, is_u1) for number in (range(1, 5) if is_u1 else range(1, 2))
@@ -88,7 +101,15 @@ async def async_setup_entry(
     entry.async_on_unload(coordinator.async_add_listener(add_spools))
 
 
-class PrinterSensor(PrinterEntity, SensorEntity):
+class NoSpool:
+    """Explains that the action needs a toolhead of the Snapmaker U1."""
+
+    async def async_set_spool(self, filament: str, color: tuple[int, int, int]) -> None:
+        """Refuse."""
+        raise refuse("not_a_toolhead")
+
+
+class PrinterSensor(NoSpool, PrinterEntity, SensorEntity):
     """One value of the printer."""
 
     entity_description: PrinterSensorDescription
@@ -105,7 +126,7 @@ class PrinterSensor(PrinterEntity, SensorEntity):
         return value[:255] if isinstance(value, str) else value
 
 
-class NozzleSensor(PrinterEntity, SensorEntity):
+class NozzleSensor(NoSpool, PrinterEntity, SensorEntity):
     """The temperature of one nozzle."""
 
     def __init__(self, entry: PrinterConfigEntry, number: int, numbered: bool) -> None:
@@ -136,6 +157,13 @@ class SpoolSensor(PrinterEntity, SensorEntity):
         self._attr_unique_id = f"{entry.entry_id}_spool_{slot}"
         self._slot = slot
         self._phone = entry.runtime_data.phone
+
+    async def async_set_spool(self, filament: str, color: tuple[int, int, int]) -> None:
+        """Write a filament with any color to this toolhead."""
+        if not self._phone:
+            raise refuse("not_a_toolhead")
+        await self.coordinator.async_set_spool(int(self._slot), filament.strip(), "#{:02X}{:02X}{:02X}".format(*color))
+        await self._phone.async_forget_spool(self._slot)
 
     def _spool(self) -> tuple[Spool, str | None]:
         found = self._phone.get(self._slot) if self._phone else None
