@@ -1,0 +1,38 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a printer",
+        "description": "The phone app reads the spools. Home Assistant shows which spool is on each toolhead.",
+        "data": {
+          "name": "Printer name"
+        }
+      },
+      "phone": {
+        "title": "Connect the phone",
+        "description": "Scan this code with the phone that has Spool Loader. Without a camera, copy this link into the app:\n\n`{link}`\n\nKeep the link private."
+      }
+    },
+    "abort": {
+      "no_local_address": "Home Assistant has no local address. Set it in Settings > System > Network."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Connect the phone",
+        "description": "Scan this code with the phone that has Spool Loader, or copy this link into the app:\n\n`{link}`\n\nKeep the link private."
+      }
+    },
+    "abort": {
+      "no_local_address": "Home Assistant has no local address. Set it in Settings > System > Network."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "toolhead": {
+        "name": "Toolhead {number}"
+      }
+    }
+  }
+}

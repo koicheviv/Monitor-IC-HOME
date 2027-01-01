@@ -1,0 +1,13 @@
+{
+  "domain": "spool_loader",
+  "name": "Spool Loader",
+  "codeowners": ["@koicheviv"],
+  "config_flow": true,
+  "dependencies": ["webhook"],
+  "documentation": "https://github.com/koicheviv/spool-loader-homeassistant",
+  "integration_type": "device",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/koicheviv/spool-loader-homeassistant/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}
